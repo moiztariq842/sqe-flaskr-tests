@@ -18,10 +18,11 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-The published suite contains Moiz's `f243042` test folder. To run these cases, use the command below. To select unit or browser tests, use `-m unit` or `-m ui`.
+The suite is organized into Moiz's `f243042` and Haroon's `f243084` test folders. Each folder can run independently. To select unit or browser tests across both folders, use `-m unit` or `-m ui`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/f243042
+.\.venv\Scripts\python.exe -m pytest tests/f243084
 ```
 
 Each browser test starts a local server on an available loopback port, initializes a temporary SQLite database, and opens a fresh headless Chrome session. The fixtures close the server and browser when the test ends.
@@ -31,10 +32,11 @@ Each browser test starts a local server on an available loopback port, initializ
 | Folder | Unit tests | Selenium tests |
 | --- | --- | --- |
 | `tests/f243042` | 2 cases for guest redirection and signed-in access with route arguments. | 3 cases for registration through logout, duplicate registration, and incorrect password feedback. |
+| `tests/f243084` | 5 cases for post lookup by the author, missing IDs (zero and a positive ID), ownership mismatch, and lookup with author checking disabled. | 1 workflow covering publishing, editing, and deleting a post, with visible checks after every action. |
 
 The `pages` package holds Selenium locators, explicit waits, and page interactions. Keep assertions in the test modules. The tests reuse the app, database, browser, and server fixtures in `tests/conftest.py`.
 
-The published suite has five cases, with two unit cases and three Selenium scenarios.
+The suite has 11 cases, with seven unit cases and four Selenium scenarios.
 
 ## Open the blog manually
 
