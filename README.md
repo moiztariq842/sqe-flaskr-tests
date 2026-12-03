@@ -1,56 +1,107 @@
 # Flaskr UI test automation
 
-This software quality engineering project tests Flaskr, a Python and SQLite blog where users can register, sign in, publish posts, and edit or delete their own posts. The application comes from the Pallets Flask repository at release `3.1.3`, commit `22d924701a6ae2e4cd01e9a15bbaf3946094af65`. The local copy lives in `vendor/flaskr`. [Original application](https://github.com/pallets/flask/tree/22d924701a6ae2e4cd01e9a15bbaf3946094af65/examples/tutorial)
+This software quality engineering project tests Flaskr, a Python and SQLite blog where users can register, sign in, publish posts, and edit or delete their own posts. The application comes from the Pallets Flask repository at release `3.1.3`, commit `22d924701a6ae2e4cd01e9a15bbaf3946094af65`. The local copy lives in `vendor/flaskr` and is not modified. [Original application](https://github.com/pallets/flask/tree/22d924701a6ae2e4cd01e9a15bbaf3946094af65/examples/tutorial)
 
-## Run the tests on Windows
+**Tools:** Python, pytest, Selenium WebDriver, Git, GitHub (issues and pull requests), GitHub Actions.
 
-From the project folder, run the full suite using the prepared virtual environment.
+## Team
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest
+| Member | Roll no. | GitHub | Module | Details |
+| --- | --- | --- | --- | --- |
+| Moiz | f243042 | `moiztariq842` | Authentication and database | [README_Moiz.md](README_Moiz.md) |
+| Haroon | f243084 | `haroonnoor1` | Blog posts | [README_Haroon.md](README_Haroon.md) |
+
+## Project structure
+
+```text
+tests/
+  conftest.py                     Shared fixtures: app, database, client, seed data, browser options
+  pytest/                         Unit tests (no browser)
+    test_auth_moiz.py
+    test_database_moiz.py
+    test_post_lookup_haroon.py
+    test_posts_haroon.py
+  selenium/                       Browser tests
+    conftest.py                   Live server, browser driver, sign-in, failure screenshots
+    pages/                        Page Object Model
+      base_page.py                Shared waits, navigation bar, flash messages
+      auth_page_moiz.py           AccountPage: register and log in forms
+      posts_page_haroon.py        PostsPage and PostEditor
+    test_selenium_auth_moiz.py
+    test_selenium_posts_haroon.py
+  suites/                         One runner per module
+    suites_auth_moiz.py
+    suites_posts_haroon.py
+vendor/flaskr/                    The application under test
+.github/workflows/tests.yml       GitHub Actions CI
 ```
 
-For a fresh checkout, use Python 3.12 and Google Chrome. Run the following in PowerShell. The first setup needs internet access to install the packages and obtain a matching ChromeDriver through Selenium Manager.
+Page objects only find elements and perform actions; all assertions stay in the test files. File names end with the owner's name.
+
+## Set up and run on Windows
+
+Use Python 3.12 or newer and Google Chrome. The first run needs internet access to install the packages and download a matching browser driver through Selenium Manager.
 
 ```powershell
-py -3.12 -m venv .venv
+py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-The suite is organized into Moiz's `f243042` and Haroon's `f243084` test folders. Each folder can run independently. To select unit or browser tests across both folders, use `-m unit` or `-m ui`.
+| Command | What it runs |
+| --- | --- |
+| `python -m pytest tests/pytest` | All unit tests |
+| `python -m pytest tests/selenium` | All Selenium tests |
+| `python -m pytest -m unit` / `-m ui` | Unit or Selenium tests by marker |
+| `python tests/suites/suites_auth_moiz.py` | Moiz's authentication module suite |
+| `python tests/suites/suites_posts_haroon.py` | Haroon's blog posts module suite |
+| `python -m pytest --browser edge` | Selenium tests in Edge (`chrome`, `edge` or `firefox`) |
+| `python -m pytest -m ui --headed` | Show the browser window |
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest tests/f243042
-.\.venv\Scripts\python.exe -m pytest tests/f243084
-```
+Each browser test starts Flaskr on a free `127.0.0.1` port with a fresh temporary SQLite database, then opens a new headless browser. The fixtures shut down the server and browser when the test ends. A failed Selenium test saves a screenshot to `artifacts/screenshots/`.
 
-Each browser test starts a local server on an available loopback port, initializes a temporary SQLite database, and opens a fresh headless Chrome session. The fixtures close the server and browser when the test ends.
+## Test coverage
 
-## Coverage
+| Module | Owner | pytest | Selenium | Total |
+| --- | --- | --- | --- | --- |
+| Authentication and database | Moiz | 18 | 7 | 25 |
+| Blog posts | Haroon | 18 | 9 | 27 |
+| **Total** | | **36** | **16** | **52** |
 
-| Folder | Unit tests | Selenium tests |
-| --- | --- | --- |
-| `tests/f243042` | 2 cases for guest redirection and signed-in access with route arguments. | 3 cases for registration through logout, duplicate registration, and incorrect password feedback. |
-| `tests/f243084` | 5 cases for post lookup by the author, missing IDs (zero and a positive ID), ownership mismatch, and lookup with author checking disabled. | 1 workflow covering publishing, editing, and deleting a post, with visible checks after every action. |
-
-The `pages` package holds Selenium locators, explicit waits, and page interactions. Keep assertions in the test modules. The tests reuse the app, database, browser, and server fixtures in `tests/conftest.py`.
-
-The suite has 11 cases, with seven unit cases and four Selenium scenarios.
+| Workflow | Positive | Negative | Boundary / error |
+| --- | --- | --- | --- |
+| Registration | New user registers | Duplicate username | Empty fields, 1-character username |
+| Login / logout | Log in, log out | Wrong password, unknown user | Empty credentials |
+| Create post | Post appears with its author | Guest is sent to login | Empty title blocked, empty body allowed |
+| Edit post | Author updates post | Other user gets 403 | Empty title rejected, missing post 404 |
+| Delete post | Confirmed delete removes post | Other user gets 403 | Cancelled confirm, GET returns 405 |
 
 ## Open the blog manually
-
-Initialize the demo database once for a new installation. The initialization command clears any previous demo data. Automated tests use their own databases.
 
 ```powershell
 .\.venv\Scripts\python.exe -m flask --app flaskr init-db
 .\.venv\Scripts\python.exe -m flask --app flaskr run
 ```
 
-Open [the local blog](http://127.0.0.1:5000/) and register a user. Press Ctrl+C in the terminal to stop the server.
+Open [the local blog](http://127.0.0.1:5000/) and register a user. Press Ctrl+C to stop the server. Automated tests use their own temporary databases.
+
+## Continuous integration
+
+`.github/workflows/tests.yml` runs on every push, every pull request, and manually from the Actions tab. Merging a pull request into `main` creates a push to `main`, so the full suite runs again after every merge.
+
+- **Unit tests** job: `pytest -m unit`
+- **Selenium tests** job: `pytest -m ui` in headless Chrome and headless Firefox
+- Each job uploads a JUnit XML report and screenshots of failed Selenium tests.
 
 ## GitHub workflow
 
-The local workflow runs `python -m pytest` on Ubuntu with Python 3.12 and headless Chrome for pushes and pull requests. Once the project is published, a merge into `main` triggers the push check. [Assignment repository](https://github.com/moiztariq842/sqe-flaskr-tests)
+Each member works on one branch per test layer, named `<member>-<layer>`:
 
-When both members join the repository, create GitHub Issues for each member's test cases and the shared setup. Use issue branches, link each pull request to its issue, and have the other member review before merging.
+| Moiz | Haroon |
+| --- | --- |
+| `moiz-PYtests` | `haroon-PYtests` |
+| `moiz-Selenium` | `haroon-Selenium` |
+| `moiz-Suites` | `haroon-Suites` |
+| `moiz-CI` | `haroon-CI` |
+
+Every branch has a GitHub Issue assigned to its owner. The pull request links the issue (`Closes #N`), GitHub Actions must pass, and the other member reviews before merging into `main`.
