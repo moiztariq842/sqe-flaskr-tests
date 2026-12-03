@@ -1,7 +1,7 @@
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as conditions
 
-from .base import Page
+from .base_page import Page
 
 
 class PostsPage(Page):
