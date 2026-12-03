@@ -68,6 +68,39 @@ def auth(client):
     return AuthActions()
 
 
+# --- Blog posts ------------------------------------------------------------
+
+
+@pytest.fixture
+def seed_post(app, database):
+    """Return a factory that inserts a post for an author and returns its id."""
+
+    def create_post(author_id, title, body=""):
+        with app.app_context():
+            db = get_db()
+            cursor = db.execute(
+                "INSERT INTO post (title, body, author_id) VALUES (?, ?, ?)",
+                (title, body, author_id),
+            )
+            db.commit()
+            return cursor.lastrowid
+
+    return create_post
+
+
+@pytest.fixture
+def fetch_post(app):
+    """Return a function that reads a post row straight from the database."""
+
+    def read(post_id):
+        with app.app_context():
+            return get_db().execute(
+                "SELECT * FROM post WHERE id = ?", (post_id,)
+            ).fetchone()
+
+    return read
+
+
 # --- Command-line options --------------------------------------------------
 # pytest only reads options from the top-level conftest, so the Selenium
 # browser options live here and are used by tests/selenium/conftest.py.
