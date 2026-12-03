@@ -1,12 +1,18 @@
 name: Flaskr tests
 
-on: [push, pull_request]
+# Runs on every push (including the push a merge into main creates),
+# on every pull request, and on demand from the Actions tab.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  unit:
+    name: Unit tests
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -16,5 +22,31 @@ jobs:
           cache: pip
       - name: Install the app and test dependencies
         run: python -m pip install -r requirements.txt
-      - name: Run unit and headless Chrome tests
-        run: python -m pytest
+      - name: Run unit tests
+        run: python -m pytest -m unit --junitxml=artifacts/unit-results.xml
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-results
+          path: artifacts/
+
+  ui:
+    name: Selenium tests (chrome)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install the app and test dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run headless Chrome tests
+        run: python -m pytest -m ui --junitxml=artifacts/ui-chrome-results.xml
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-chrome-results
+          path: artifacts/
