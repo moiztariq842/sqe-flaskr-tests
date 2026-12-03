@@ -5,25 +5,23 @@ from .base_page import Page
 
 
 class PostsPage(Page):
-    USERNAME = (By.CSS_SELECTOR, "nav li span")
-    LOG_OUT = (By.LINK_TEXT, "Log Out")
-    LOG_IN = (By.LINK_TEXT, "Log In")
+    """The blog index. Navigation bar helpers come from the base page."""
+
+    PATH = "/"
+
     NEW = (By.LINK_TEXT, "New")
     ARTICLES = (By.CSS_SELECTOR, "article.post")
     TITLE = (By.CSS_SELECTOR, "header h1")
+    ABOUT = (By.CSS_SELECTOR, ".about")
     BODY = (By.CSS_SELECTOR, ".body")
     EDIT = (By.LINK_TEXT, "Edit")
 
-    @property
-    def signed_in_username(self):
-        return self.visible(self.USERNAME).text
+    def open(self):
+        self.open_path(self.PATH)
 
     @property
-    def login_link_visible(self):
-        return self.visible(self.LOG_IN).is_displayed()
-
-    def log_out(self):
-        self.click_and_wait_for_navigation(self.LOG_OUT)
+    def new_post_link_present(self):
+        return self.is_present(self.NEW)
 
     def start_post(self):
         self.click_and_wait_for_navigation(self.NEW)
@@ -34,30 +32,72 @@ class PostsPage(Page):
             for article in self.driver.find_elements(*self.ARTICLES)
         ]
 
+    def post_titles(self):
+        return [title for title, _ in self.post_contents()]
+
+    def author_line(self, title):
+        return self._article(title).find_element(*self.ABOUT).text
+
+    def has_edit_link(self, title):
+        return bool(self._article(title).find_elements(*self.EDIT))
+
     def edit_post(self, title):
-        def edit_link_for_title(driver):
+        previous_document = self.driver.find_element(*self.DOCUMENT)
+        self._article(title).find_element(*self.EDIT).click()
+        self.wait_for_new_document(previous_document)
+
+    def _article(self, title):
+        def article_with_title(driver):
             for article in driver.find_elements(*self.ARTICLES):
                 if article.find_element(*self.TITLE).text == title:
-                    return article.find_element(*self.EDIT)
+                    return article
             return False
 
-        self.wait.until(edit_link_for_title).click()
+        return self.wait.until(article_with_title)
 
 
 class PostEditor(Page):
+    """The create and update forms for a blog post."""
+
+    CREATE_PATH = "/create"
+
     TITLE = (By.ID, "title")
     BODY = (By.ID, "body")
     SAVE = (By.CSS_SELECTOR, "input[value='Save']")
     DELETE = (By.CSS_SELECTOR, "input[value='Delete']")
+
+    def open_create(self):
+        self.open_path(self.CREATE_PATH)
 
     def save(self, title, body):
         self.fill(self.TITLE, title)
         self.fill(self.BODY, body)
         self.click_and_wait_for_navigation(self.SAVE)
 
+    def save_without_navigation(self, title, body):
+        """Click Save when the browser is expected to block the form."""
+        self.fill(self.TITLE, title)
+        self.fill(self.BODY, body)
+        self.visible(self.SAVE).click()
+
+    @property
+    def title_value(self):
+        return self.visible(self.TITLE).get_property("value")
+
+    @property
+    def body_value(self):
+        return self.visible(self.BODY).get_property("value")
+
+    @property
+    def title_validation_message(self):
+        return self.validation_message(self.TITLE)
+
     def confirm_deletion(self):
         previous_document = self.driver.find_element(*self.DOCUMENT)
-        button = self.wait.until(conditions.element_to_be_clickable(self.DELETE))
-        button.click()
+        self.wait.until(conditions.element_to_be_clickable(self.DELETE)).click()
         self.wait.until(conditions.alert_is_present()).accept()
         self.wait_for_new_document(previous_document)
+
+    def cancel_deletion(self):
+        self.wait.until(conditions.element_to_be_clickable(self.DELETE)).click()
+        self.wait.until(conditions.alert_is_present()).dismiss()
