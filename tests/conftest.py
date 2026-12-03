@@ -66,3 +66,27 @@ def auth(client):
             return client.get("/auth/logout")
 
     return AuthActions()
+
+
+# --- Command-line options --------------------------------------------------
+# pytest only reads options from the top-level conftest, so the Selenium
+# browser options live here and are used by tests/selenium/conftest.py.
+
+SUPPORTED_BROWSERS = ("chrome", "edge", "firefox")
+
+
+def pytest_addoption(parser):
+    group = parser.getgroup("flaskr-ui", "Selenium browser options")
+    group.addoption(
+        "--browser",
+        action="store",
+        default="chrome",
+        choices=SUPPORTED_BROWSERS,
+        help="Browser for Selenium tests (default: chrome).",
+    )
+    group.addoption(
+        "--headed",
+        action="store_true",
+        default=False,
+        help="Show the browser window instead of running headless.",
+    )
