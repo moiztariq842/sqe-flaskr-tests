@@ -1,7 +1,7 @@
 import pytest
 
-from pages.accounts import AccountPage
-from pages.posts import PostsPage
+from pages.auth_page_moiz import AccountPage
+from pages.posts_page_haroon import PostsPage
 
 pytestmark = pytest.mark.ui
 
